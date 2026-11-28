@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>私人影院 - App 下载</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0b0b0f; color: #f2f2f2; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 48px 20px 32px; }
+  .logo { width: 96px; height: 96px; border-radius: 24px; object-fit: cover; box-shadow: 0 8px 32px rgba(0,0,0,.6); }
+  h1 { font-size: 28px; margin: 20px 0 6px; font-weight: 700; }
+  .tagline { color: #9a9aa5; font-size: 15px; margin-bottom: 8px; }
+  .version { display: inline-block; background: #1c1c22; border: 1px solid #2c2c34; color: #c9c9d1; font-size: 13px; padding: 4px 12px; border-radius: 999px; margin: 8px 0 24px; }
+  .dl { display: block; width: 100%; max-width: 320px; text-align: center; background: #22c55e; color: #06210f; font-size: 18px; font-weight: 700; padding: 15px 0; border-radius: 14px; text-decoration: none; }
+  .dl:active { opacity: .85; }
+  .notes { margin-top: 16px; color: #9a9aa5; font-size: 13px; text-align: center; max-width: 320px; line-height: 1.6; }
+  .card { width: 100%; max-width: 480px; background: #141419; border: 1px solid #232329; border-radius: 16px; padding: 20px; margin-top: 28px; }
+  .card h2 { font-size: 16px; margin-bottom: 12px; }
+  .card ul { list-style: none; }
+  .card li { font-size: 14px; color: #c9c9d1; line-height: 1.7; padding-left: 18px; position: relative; }
+  .card li::before { content: "\00b7"; position: absolute; left: 4px; color: #22c55e; font-weight: 700; }
+  .steps { counter-reset: s; }
+  .steps li { counter-increment: s; padding-left: 28px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #22c55e; color: #06210f; font-size: 12px; font-weight: 700; text-align: center; line-height: 18px; }
+  .footer { margin-top: 32px; color: #66666e; font-size: 12px; text-align: center; line-height: 1.8; max-width: 480px; }
+</style>
+</head>
+<body>
+  <img class="logo" src="/logo.png" alt="私人影院">
+  <h1>私人影院</h1>
+  <p class="tagline">免费的私人影视播放器</p>
+  <span class="version" id="version">v2.0.44</span>
+  <a class="dl" id="dl" href="https://ys.999095.xyz/apk/ys-app-v2.0.44.apk">下载安装包</a>
+  <p class="notes" id="notes">App 内禁止截屏录屏，开发者模式下不限制。</p>
+
+  <div class="card">
+    <h2>主要功能</h2>
+    <ul>
+      <li>播放源管理：支持苹果 CMS V10 接口，最多可添加 999 个源，出厂为空，由用户自行添加</li>
+      <li>多源聚合搜索，点开即播，后台自动补齐更多源并排序</li>
+      <li>弹幕：支持多源聚合弹幕显示</li>
+      <li>离线缓存、DLNA 投屏、悬浮小窗续播</li>
+      <li>手势操作、倍速播放、跳过片头片尾</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>安装方法</h2>
+    <ul class="steps">
+      <li>点击上方按钮下载安装包（APK 文件）</li>
+      <li>在浏览器或文件管理中找到下载好的 APK，点击安装</li>
+      <li>如系统提示“禁止安装未知来源应用”，请在设置中允许后重新安装</li>
+    </ul>
+  </div>
+
+  <p class="footer">公益软件，完全免费，禁止售卖。如果你是花钱买到的，请立即退款。<br>本站仅提供播放器，播放源由用户自行添加。</p>
+
+<script>
+  fetch('/apk/version.json').then(function(r){ return r.json(); }).then(function(v){
+    if (v && v.versionName) {
+      document.getElementById('version').textContent = 'v' + v.versionName;
+    }
+    if (v && v.apkUrl) {
+      document.getElementById('dl').href = v.apkUrl;
+    }
+    if (v && v.notes) {
+      document.getElementById('notes').textContent = v.notes;
+    }
+  }).catch(function(){});
+</script>
+</body>
+</html>
