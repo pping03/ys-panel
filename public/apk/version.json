@@ -1,1 +1,1 @@
-{"apkUrl":"https://ys.999095.xyz/apk/ys-app-v2.0.53.apk","notes":"双指放大改放整层框；双指触发放宽，弹幕区也不拒捏合；加了捏合日志。","versionCode":58,"versionName":"2.0.53"}
+{"apkUrl":"https://ys.999095.xyz/apk/ys-app-v2.0.55.apk","notes":"App 通知轮询：每 15 分钟查一次通知配置，有新通知就弹本地提醒；我的页加「通知」开关；开发者选项加「拉取通知」手动测试。","versionCode":60,"versionName":"2.0.55"}
