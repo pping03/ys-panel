@@ -1,4 +1,4 @@
-/* Crash reports from the ys-app (2.0.41): the app POSTs the last crash
+/* Crash reports from the ys-app (2.0.41) and the kk app: the app POSTs the last crash
  * at the next start; this forwards it to the owner's mailbox via Resend.
  * The payload is sealed end-to-end on the phone (AES-256-GCM + the
  * owner's RSA-2048 public key); this route only ever sees the
@@ -26,6 +26,7 @@ const sentAtByIp = new Map<string, number[]>();
 
 const KINDS = ['crash', 'pre30', 'manual30'] as const;
 type Kind = (typeof KINDS)[number];
+const APPS = ['ys', 'kk'] as const;
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -43,9 +44,15 @@ export async function POST(request: NextRequest) {
     typeof data.kind === 'string' && (KINDS as readonly string[]).includes(data.kind)
       ? (data.kind as Kind)
       : 'crash';
-  if (data.app !== 'ys' || typeof data.encrypted !== 'string' || data.encrypted.length === 0) {
+  if (
+    typeof data.app !== 'string' ||
+    !(APPS as readonly string[]).includes(data.app) ||
+    typeof data.encrypted !== 'string' ||
+    data.encrypted.length === 0
+  ) {
     return NextResponse.json({ ok: false, error: 'bad report' }, { status: 400 });
   }
+  const app = data.app as string;
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CRASH_REPORT_TO || 'jinping2003@gmail.com';
   if (!apiKey) {
@@ -66,7 +73,7 @@ export async function POST(request: NextRequest) {
   const sealed = data.encrypted as string;
   const label =
     kind === 'pre30' ? '崩溃·前30秒日志' : kind === 'manual30' ? '日志·手动上传最近30秒' : '崩溃';
-  const subject = `[ys-app ${label}]${simulated ? '[测试]' : ''}[加密] v${version} ${device}`;
+  const subject = `[${app}-app ${label}]${simulated ? '[测试]' : ''}[加密] v${version} ${device}`;
   const note =
     kind === 'pre30'
       ? '这是崩溃前 30 秒的日志，与崩溃堆栈是同一编号的两封邮件之一。'
