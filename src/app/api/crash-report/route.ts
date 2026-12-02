@@ -10,8 +10,10 @@
  * No secret lives in the app or in this file: the Resend key and the
  * recipient come from Vercel environment variables. Without the key the
  * route answers 503 and the app keeps the report for the next start.
- * Plaintext is never accepted: a body without the `encrypted` field
- * is refused, so no code path can leak a log in the clear.
+ * A body with neither `encrypted` nor `report` is refused. `encrypted`
+ * is the sealed (end-to-end encrypted) report; `report` is a plaintext
+ * report, accepted for apps that do not need encryption (kk), and
+ * forwarded as-is with no [加密] in the subject.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -44,11 +46,14 @@ export async function POST(request: NextRequest) {
     typeof data.kind === 'string' && (KINDS as readonly string[]).includes(data.kind)
       ? (data.kind as Kind)
       : 'crash';
+  const sealed =
+    typeof data.encrypted === 'string' && data.encrypted.length > 0;
+  const plain =
+    typeof data.report === 'string' && data.report.length > 0;
   if (
     typeof data.app !== 'string' ||
     !(APPS as readonly string[]).includes(data.app) ||
-    typeof data.encrypted !== 'string' ||
-    data.encrypted.length === 0
+    (!sealed && !plain)
   ) {
     return NextResponse.json({ ok: false, error: 'bad report' }, { status: 400 });
   }
@@ -70,10 +75,11 @@ export async function POST(request: NextRequest) {
   const simulated = data.simulated === true;
   // Sealed on the phone; forwarded as-is. Only the owner's private key
   // can open it — this server, Resend and the mailbox only see ciphertext.
-  const sealed = data.encrypted as string;
+  // A plaintext report (`report`) is forwarded as-is instead.
+  const payload = sealed ? (data.encrypted as string) : (data.report as string);
   const label =
     kind === 'pre30' ? '崩溃·前30秒日志' : kind === 'manual30' ? '日志·手动上传最近30秒' : '崩溃';
-  const subject = `[${app}-app ${label}]${simulated ? '[测试]' : ''}[加密] v${version} ${device}`;
+  const subject = `[${app}-app ${label}]${simulated ? '[测试]' : ''}${sealed ? '[加密]' : ''} v${version} ${device}`;
   const note =
     kind === 'pre30'
       ? '这是崩溃前 30 秒的日志，与崩溃堆栈是同一编号的两封邮件之一。'
@@ -82,11 +88,14 @@ export async function POST(request: NextRequest) {
         : simulated
           ? '模拟崩溃上传测试：开发者选项里点的测试，不是真的闪退。'
           : '这是崩溃堆栈。';
-  const text =
-    '此崩溃日志已在手机上加密，服务端、邮件服务商均无法读取内容。\n' +
-    `编号：${crashId}\n${note}\n` +
-    '用离线解密页 + 私钥打开下面的密文查看。\n\n' +
-    sealed;
+  const text = sealed
+    ? '此崩溃日志已在手机上加密，服务端、邮件服务商均无法读取内容。\n' +
+      `编号：${crashId}\n${note}\n` +
+      '用离线解密页 + 私钥打开下面的密文查看。\n\n' +
+      payload
+    : `编号：${crashId}\n${note}\n` +
+      '此报告为明文上报，未加密。\n\n' +
+      payload;
   let res: Response;
   try {
     res = await fetch(RESEND_URL, {
