@@ -1,4 +1,4 @@
-/* Crash reports from the ys-app (2.0.41) and the kk app: the app POSTs the last crash
+/* Crash reports from the ys-app (2.0.41); the kk app uses the same route for auto-upload.
  * at the next start; this forwards it to the owner's mailbox via Resend.
  * The payload is sealed end-to-end on the phone (AES-256-GCM + the
  * owner's RSA-2048 public key); this route only ever sees the
@@ -78,10 +78,20 @@ export async function POST(request: NextRequest) {
   // A plaintext report (`report`) is forwarded as-is instead.
   const payload = sealed ? (data.encrypted as string) : (data.report as string);
   const label =
-    kind === 'pre30' ? '崩溃·前30秒日志' : kind === 'manual30' ? '日志·手动上传最近30秒' : '崩溃';
-  const subject = `[${app}-app ${label}]${simulated ? '[测试]' : ''}${sealed ? '[加密]' : ''} v${version} ${device}`;
+    app === 'kk'
+      ? '自动上传'
+      : kind === 'pre30'
+        ? '崩溃·前30秒日志'
+        : kind === 'manual30'
+          ? '日志·手动上传最近30秒'
+          : '崩溃';
+  const subject =
+    `[${app}-app ${label}]${simulated ? '[测试]' : ''}${sealed ? '[加密]' : ''}` +
+    (version !== '?' || device !== '?' ? ` v${version} ${device}` : '');
   const note =
-    kind === 'pre30'
+    app === 'kk'
+      ? '自动上传：用户点击按钮后自动上传的内容。'
+      : kind === 'pre30'
       ? '这是崩溃前 30 秒的日志，与崩溃堆栈是同一编号的两封邮件之一。'
       : kind === 'manual30'
         ? '手动上传：用户在开发者选项里点的「上传最近30秒日志」，不是崩溃自动上报。'
